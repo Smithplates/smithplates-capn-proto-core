@@ -1,0 +1,5 @@
+{
+  "version": "1.0",
+  "imports": ["../models/smithplates.capnp.smithy"],
+  "sources": ["record.smithy"]
+}
