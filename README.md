@@ -123,7 +123,27 @@ cargo test --locked
 cargo test --locked -- --include-ignored  # also assemble and compile with smithy and capnp
 ```
 
-The model package `Smithplates/smithplates-capn-proto-core` has one asset,
-`smithplates.capnp.smithy`, and no plugin prerequisites. The separate
-[`smithplates-capn-proto-rust`](https://github.com/Smithplates/smithplates-capn-proto-rust)
-provider consumes the model and library.
+### Registry release
+
+On PRs and manual runs, [Release](.github/workflows/release.yml) checks
+`rusty-smithy.json` against the Cargo version, the empty dependency list
+and the original `smithplates.capnp.smithy` bytes and SHA-256.
+Before tagging the [Rust provider](https://github.com/Smithplates/smithplates-capn-proto-rust)
+at `v0.1.0`, confirm that `Smithplates/smithplates-capn-proto-core:v0.1.0`
+is selectable (`active` or `deprecated`) on the registry's `main` branch.
+
+1. Keep `SMITHPLATES_RELEASES_ENABLED` unset until registry activation,
+   immutable releases and protected `v*` tags are in place. Restrict both
+   environments to those tags and require independent approval. Store
+   `REGISTRY_ISSUE_TOKEN` only in `registry-request`, scoped to Issues write
+   access on the registry alone.
+2. With rollout approval, set the repository variable to `true`. Before tagging,
+   verify the reviewed commit is in the first-parent history of `main`
+   (`git fetch origin main` then `git log --first-parent FETCH_HEAD`).
+   Create a protected `vX.Y.Z` tag matching `Cargo.toml` at that commit. Approve
+   `plugin-release`, then `registry-request` to submit for catalog review.
+   Only the first attempt can publish or submit.
+3. On failure, inspect the release and uploads. Search open and closed requests.
+   [Submit manually](https://github.com/Smithplates/rusty-smithy-plugin-registry/blob/main/docs/publisher.md)
+   only for a verified release with no request. Never move tags or replace
+   assets. Use a new version for changed bytes.
