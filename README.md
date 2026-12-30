@@ -79,7 +79,13 @@ AST. Only the selected structure and its primitive targets are mapped.
 Text and Data already have pointers. To preserve presence, required and
 optional numbers and booleans use a one-field struct, e.g.
 `struct BoolValue { value @0 :Bool; }`. Independent readers must check the
-pointer before reading its value. See the [complete schema](examples/record.capnp).
+pointer before reading its value. Each Smithy field in the
+[schema](examples/record.capnp) has a comment describing its presence rule
+or default. These comments leave the binary layout unchanged.
+
+Planning rejects `@sensitive` on the selected structure, its members and
+their primitive targets, including named aliases. Generated debug output
+and public bindings can expose field values.
 
 The initial mapping supports 1–256 members. Structure names start with an
 uppercase ASCII letter and field names with a lowercase one. Use ASCII letters
@@ -103,8 +109,10 @@ the caller's responsibility.
 4. Keep existing ordinals, types, presence and defaults. Deprecate fields
    in place. Use a new file ID for a breaking redesign.
 
-The planner checks one projection. Compare its schema with your previous
-version to catch renumbering or reuse across releases.
+Tightening presence is incompatible. For example, making an optional field
+required rejects older messages that omit it, even with identical field
+types and ordinals. The planner checks one projection. Compare schemas,
+including the presence comments, across releases.
 
 ## Verification and packaging
 

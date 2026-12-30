@@ -106,14 +106,20 @@ impl Plan {
                 out.push_str("Value");
                 wrappers.insert(ty);
             }
-            if let Presence::Default(value) = field.presence {
-                match value {
-                    DefaultValue::Bool(b) => write!(out, " = {b}").unwrap(),
-                    DefaultValue::Integer(n) => write!(out, " = {n}").unwrap(),
-                    DefaultValue::FloatZero | DefaultValue::Empty => {}
+            match field.presence {
+                Presence::Required => writeln!(out, "; # required: null is invalid"),
+                Presence::Optional => writeln!(out, "; # optional: null means absent"),
+                Presence::Default(DefaultValue::Bool(b)) => writeln!(out, " = {b}; # default: {b}"),
+                Presence::Default(DefaultValue::Integer(n)) => {
+                    writeln!(out, " = {n}; # default: {n}")
                 }
+                Presence::Default(DefaultValue::FloatZero) => writeln!(out, "; # default: 0"),
+                Presence::Default(DefaultValue::Empty) if field.kind == Kind::Text => {
+                    writeln!(out, "; # default: empty string")
+                }
+                Presence::Default(DefaultValue::Empty) => writeln!(out, "; # default: empty blob"),
             }
-            out.push_str(";\n");
+            .unwrap();
         }
         out.push_str("}\n");
         for ty in wrappers {

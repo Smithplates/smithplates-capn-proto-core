@@ -8,6 +8,7 @@ const SCHEMA: &str = "smithplates.capnp#schema";
 const ORDINAL: &str = "smithplates.capnp#ordinal";
 const DEFAULT: &str = "smithy.api#default";
 const REQUIRED: &str = "smithy.api#required";
+const SENSITIVE: &str = "smithy.api#sensitive";
 
 fn member(target: &str, ordinal: usize) -> Value {
     json!({"target": target, "traits": {ORDINAL: ordinal}})
@@ -105,17 +106,17 @@ fn absent_defaults_and_widths_are_explicit() {
         r#"@0xeedcba9876543210;
 
 struct Record {
-  f0 @0 :Bool = true;
-  f1 @1 :Int8 = -128;
-  f2 @2 :Int16 = 32767;
-  f3 @3 :Int32 = -2147483648;
-  f4 @4 :Int64 = 9223372036854775807;
-  f5 @5 :Float32;
-  f6 @6 :Float64;
-  f7 @7 :Text;
-  f8 @8 :Data;
-  must @9 :Int32Value;
-  maybe @10 :Text;
+  f0 @0 :Bool = true; # default: true
+  f1 @1 :Int8 = -128; # default: -128
+  f2 @2 :Int16 = 32767; # default: 32767
+  f3 @3 :Int32 = -2147483648; # default: -2147483648
+  f4 @4 :Int64 = 9223372036854775807; # default: 9223372036854775807
+  f5 @5 :Float32; # default: 0
+  f6 @6 :Float64; # default: 0
+  f7 @7 :Text; # default: empty string
+  f8 @8 :Data; # default: empty blob
+  must @9 :Int32Value; # required: null is invalid
+  maybe @10 :Text; # optional: null means absent
 }
 
 struct Int32Value {
@@ -123,6 +124,38 @@ struct Int32Value {
 }
 "#
     );
+}
+
+#[test]
+fn rejects_sensitive_declarations_only_on_the_selected_path() {
+    let mut ast = model();
+    ast["shapes"]["other#Secret"] = json!({"type":"string", "traits":{SENSITIVE:{}}});
+    let original = plan(&model()).unwrap();
+    assert_eq!(plan(&ast).unwrap(), original);
+
+    ast["shapes"][ROOT]["traits"][SENSITIVE] = json!({});
+    rejects(
+        ast,
+        "root demo#Record: unsupported trait smithy.api#sensitive",
+    );
+
+    let mut ast = model();
+    ast["shapes"][ROOT]["members"]["zeta"]["traits"][SENSITIVE] = json!({});
+    rejects(
+        ast,
+        "demo#Record$zeta: unsupported trait smithy.api#sensitive",
+    );
+
+    for (id, ty) in [("demo#Count", "integer"), ("smithy.api#String", "string")] {
+        let mut ast = model();
+        ast["shapes"][id] = json!({"type": ty});
+        assert_eq!(plan(&ast).unwrap(), original);
+        ast["shapes"][id]["traits"][SENSITIVE] = json!({});
+        rejects(
+            ast,
+            &format!("target {id}: unsupported trait smithy.api#sensitive"),
+        );
+    }
 }
 
 #[test]

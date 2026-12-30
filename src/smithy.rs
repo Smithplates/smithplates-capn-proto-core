@@ -218,6 +218,10 @@ impl Model {
     fn kind(&self, target: &str) -> Result<Kind> {
         let name = shape_name(target)?;
         let ty = if target.starts_with("smithy.api#") {
+            // A projection can include explicit prelude declarations with applied traits.
+            if self.shapes.contains_key(target) {
+                check_traits(&self.shape(target)?.traits, &[])?;
+            }
             ensure!(
                 name.starts_with(|c: char| c.is_ascii_uppercase()),
                 "invalid prelude shape"
@@ -287,6 +291,7 @@ fn check_traits(traits: &Table, allowed: &[&str]) -> Result<()> {
                 key,
                 REQUIRED
                     | DEFAULT
+                    | "smithy.api#sensitive"
                     | "smithy.api#clientOptional"
                     | "smithy.api#streaming"
                     | "smithy.api#enum"
